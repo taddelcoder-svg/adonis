@@ -1,6 +1,6 @@
 {
-  "name": "Adonis – Training & Ernährung",
-  "short_name": "Adonis",
+  "name": "Mein Plan",
+  "short_name": "Mein Plan",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

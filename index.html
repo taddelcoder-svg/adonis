@@ -1,27 +1,159 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="de">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0e1013">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icon-180.png">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Adonis">
-<title>Adonis</title>
-<link rel="stylesheet" href="style.css">
+<title>Mein Plan: Tracker</title>
+<meta name="claude:search" content="Kleine Tracker-App für Muskelaufbau: Kalorien und Mahlzeiten abhaken, Wasser, tägliche Klimmzüge zählen, Trainingsplan A und B mit Sätzen abhaken und eine Gewichtskurve. Sieht aus wie eine dunkle Handy-App mit vier Tabs. Auch: Fitness-Tagebuch, Workout-Log, Kalorientracker.">
+<style>
+:root{--bg:#0f1115;--card:#181b22;--line:#2a2f3a;--tx:#e8eaf0;--mu:#9aa3b2;--ac:#4ade80;--ac2:#38bdf8;--wa:#fbbf24}
+@media (prefers-color-scheme:light){:root{--bg:#f4f5f8;--card:#fff;--line:#dfe3ea;--tx:#161a22;--mu:#5b6575;--ac:#16a34a;--ac2:#0284c7;--wa:#b45309}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:env(safe-area-inset-top) 0 calc(76px + env(safe-area-inset-bottom))}
+main{max-width:560px;margin:0 auto;padding:14px}
+h1{font-size:20px;margin:6px 0 2px}h2{font-size:16px;margin:0 0 8px}
+.sub{color:var(--mu);font-size:13px;margin-bottom:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.row{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.bar{height:10px;background:var(--line);border-radius:6px;overflow:hidden;margin:8px 0 4px}
+.bar>i{display:block;height:100%;background:var(--ac);width:0;transition:width .25s}
+.big{font-size:28px;font-weight:700}
+.mu{color:var(--mu);font-size:13px}
+label.chk{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}
+label.chk:first-of-type{border-top:0}
+input[type=checkbox]{width:24px;height:24px;accent-color:var(--ac);flex:none}
+input[type=number],input[type=text],input[type=date]{background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;width:100%;min-width:0}
+button{background:var(--ac);color:#06210f;border:0;border-radius:10px;padding:11px 14px;font-weight:600;font-size:15px;font-family:inherit;cursor:pointer}
+button.sec{background:var(--bg);color:var(--tx);border:1px solid var(--line)}
+button.sm{padding:6px 10px;font-size:13px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+.tabs button{flex:1;background:none;color:var(--mu);border-radius:0;padding:14px 4px;font-size:13px}
+.tabs button.on{color:var(--ac);box-shadow:inset 0 2px 0 var(--ac)}
+.ex{border-top:1px solid var(--line);padding:10px 0}
+.ex:first-of-type{border-top:0}
+.ex b{display:block}
+.sets{display:flex;gap:8px;margin-top:6px;align-items:center}
+.sets input[type=number]{width:84px}
+.tip{font-size:13px;color:var(--mu);margin-top:4px}
+.pill{display:inline-block;border:1px solid var(--line);border-radius:20px;padding:3px 10px;font-size:12px;color:var(--mu)}
+.seg{display:flex;gap:8px;margin-bottom:12px}.seg button{flex:1}
+.ent{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
+.warn{color:var(--wa)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="gdefs"></defs></svg>
-<div id="main"></div>
-<div id="timer"><i id="tfill"></i><b id="tt">0:00</b><span class="grow mut" id="tl">Pause</span>
-<button class="btn sm sec" data-t="60">60</button><button class="btn sm sec" data-t="90">90</button><button class="btn sm sec" data-t="120">120</button></div>
-<nav id="nav"></nav>
-<script src="data.js"></script>
-<script src="app.js"></script>
+<main>
+<h1>Mein Plan</h1>
+<div class="sub" id="datum"></div>
+<div id="view"></div>
+</main>
+<nav class="tabs" id="tabs"></nav>
+<script>
+var KCAL=2900, PROT_LO=85, PROT_HI=105;
+var EX={
+A:[["Goblet Squat","Kurzhantel vor der Brust halten, tief gehen, Rücken gerade."],
+["Liegestütze mit Plattform","Hände knapp außerhalb der Schulterbreite, Ellbogen ca. 45°, Körper gerade. Zuerst machen."],
+["Einarmiges Kurzhantelrudern","Freie Hand auf Stuhl oder Bank, Hantel zur Hüfte ziehen."],
+["Hip Thrust","Schultern auf dem Sofa, Hantel auf der Hüfte, oben kurz halten."],
+["Bizeps-Curls und Face Pulls mit Band","Curls langsam ablassen. Face Pulls zum Gesicht ziehen."],
+["Dead Bug","Rücken am Boden, gegengleich Arm und Bein strecken."],
+["Rumänisches Kreuzheben (Kurzhanteln)","10–12 Wdh., Rücken gerade, Hüfte nach hinten. Leicht anfangen, langsam steigern."]],
+B:[["Bulgarian Split Squat","Hinterer Fuß erhöht, Hanteln seitlich."],
+["Liegestütze erhöht oder mit Rucksack, dann Schulterdrücken","Füße erhöht oder Rucksack auf dem Rücken. Danach Kurzhantel-Schulterdrücken sitzend."],
+["Klimmzüge mit Band","Knapp vor dem Limit aufhören. Zählt zu den Tages-Klimmzügen."],
+["Einbeinige Glute Bridge","Oben Hüfte strecken, kurz halten."],
+["Seitheben und Trizeps-Overhead","Leicht und sauber, ohne Schwung."],
+["Seitstütz und Ab Roller aus dem Knien","Ab Roller nur kurze Strecke, unterer Rücken darf nicht durchhängen."],
+["Superman","Auf dem Bauch, Arme und Beine heben, 2 s halten."]]
+};
+var EXTRA=[["Hammer-Curls","Unterarme und Bizeps. 3 Sätze à 10–15."],["Reverse-Curls","Handrücken nach oben. 3 Sätze à 10–15."],["Knieheben im Hang","Bauch. 3 Sätze à 8–12."]];
+var NECK=[["Nacken-Curl","Auf dem Rücken, Kinn zur Brust heben, 2 s halten."],["Nackenstreckung","Auf dem Bauch, Stirn auf Handtuch, Kopf leicht anheben."],["Seitneigung","Auf der Seite liegen, Kopf seitlich anheben."]];
+var DAILY=[["Klimmzüge: gesamt 20–30, in 2–3 Runden","pull"],["Freies Hängen an der Stange, 2–3×",null],["Chin Tuck 10×, Kinn gerade nach hinten, 5 s halten",null],["Mindestens 8 Stunden geschlafen",null],["Shake mit Proteinpulver getrunken",null]];
+
+var S={tab:"heute",day:today(),wk:null};
+function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+var mem={};
+function load(){try{var r=localStorage.getItem("mp1");if(r)mem=JSON.parse(r)||{}}catch(e){}
+if(!mem.days)mem.days={};if(!mem.weights)mem.weights=[]}
+function save(){try{localStorage.setItem("mp1",JSON.stringify(mem))}catch(e){}}
+function D(){var k=S.day;if(!mem.days[k])mem.days[k]={meals:{},extras:[],water:0,pull:0,daily:{},sets:{},wts:{}};return mem.days[k]}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function kcalOf(d){var t=0;d.extras.forEach(function(e){t+=e.k||0});return t}
+function protOf(d){var t=0;d.extras.forEach(function(e){t+=e.p||0});return t}
+function dayName(k){var p=k.split("-");var d=new Date(+p[0],+p[1]-1,+p[2]);return["Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag"][d.getDay()]}
+function defWk(){var n=dayName(S.day);return n==="Sonntag"?"B":"A"}
+
+function render(){
+var t=[["heute","Heute"],["training","Training"],["taeglich","Täglich"],["gewicht","Gewicht"]];
+document.getElementById("tabs").innerHTML=t.map(function(x){return '<button data-t="'+x[0]+'" class="'+(S.tab===x[0]?"on":"")+'">'+x[1]+'</button>'}).join("");
+var inp='<input type="date" id="dp" value="'+S.day+'" max="'+today()+'">';
+document.getElementById("datum").innerHTML=dayName(S.day)+", "+S.day.split("-").reverse().join(".")+(S.day===today()?"":" (nicht heute)");
+var v=document.getElementById("view");
+v.innerHTML=({heute:vHeute,training:vTraining,taeglich:vDaily,gewicht:vWeight})[S.tab]()+'<div class="card"><div class="mu" style="margin-bottom:6px">Tag wechseln</div>'+inp+'<div class="tip">Zahlen werden nur in diesem Browser auf diesem Gerät gespeichert. Für die Erinnerung stell dir 3 Handy-Wecker (morgens, nach der Schule, abends).</div></div>'+
+'<div class="card"><h2>Sichern und Übertragen</h2><div class="tip" style="margin:0 0 8px">Exportieren erzeugt einen Text mit allen deinen Daten. Speicher ihn in einer Notiz. Zum Wiederherstellen (oder auf einem anderen Gerät) fügst du ihn hier ein und tippst auf Importieren.</div><textarea id="bk" rows="4" style="width:100%;background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:10px;font:12px monospace" placeholder="Hier Export-Text einfügen"></textarea><div class="grid" style="margin-top:8px"><button id="exp">Exportieren</button><button class="sec" id="imp">Importieren</button></div><div class="tip" id="bkmsg"></div></div>';
+}
+function nowT(){var d=new Date();return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")}
+function recent(){var seen={},out=[],ks=Object.keys(mem.days).sort().reverse().slice(0,14);ks.forEach(function(k){(mem.days[k].extras||[]).forEach(function(e){var key=(e.n||"")+"|"+e.k+"|"+(e.p||0);if(e.n&&!seen[key]&&out.length<8){seen[key]=1;out.push(e)}})});return out}
+function vHeute(){
+var d=D(),k=kcalOf(d),p=protOf(d),pc=Math.min(100,Math.round(k/KCAL*100)),left=KCAL-k;
+var h='<div class="card"><div class="big">'+k+' <span class="mu">/ '+KCAL+' kcal</span></div><div class="mu">'+(left>0?'Noch '+left+' kcal bis zum Ziel':'Ziel erreicht')+' · Protein '+p+' g (Ziel '+PROT_LO+'–'+PROT_HI+' g)</div><div class="bar"><i style="width:'+pc+'%"></i></div></div>';
+h+='<div class="card"><h2>Essen eintragen</h2><div class="grid"><input type="text" id="xn" placeholder="Was (z. B. Nudeln)"><input type="time" id="xt" value="'+nowT()+'"><input type="number" id="xk" inputmode="numeric" placeholder="kcal"><input type="number" id="xp" inputmode="numeric" placeholder="Protein g (optional)"></div><button id="addx" style="width:100%;margin-top:8px">Eintragen</button>';
+var rc=recent();if(rc.length)h+='<div class="tip" style="margin-top:10px">Schnell nochmal:</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">'+rc.map(function(e,i){return '<button class="sec sm" data-quick="'+i+'">'+esc(e.n)+' · '+e.k+'</button>'}).join("")+'</div>';
+h+='</div>';
+var idx=d.extras.map(function(e,i){return i}).sort(function(a,b){return (d.extras[a].t||"")<(d.extras[b].t||"")?-1:1});
+h+='<div class="card"><h2>Heute gegessen</h2>'+(idx.length?idx.map(function(i){var e=d.extras[i];return '<div class="ent"><span>'+(e.t?esc(e.t)+' · ':'')+esc(e.n||"Eintrag")+'</span><span>'+e.k+' kcal'+(e.p?', '+e.p+' g P':'')+' <button class="sec sm" data-delx="'+i+'">x</button></span></div>'}).join(""):'<div class="mu">Noch nichts eingetragen.</div>')+'</div>';
+h+='<div class="card"><div class="row"><div><h2 style="margin:0">Wasser</h2><div class="mu">'+(d.water*0.25).toFixed(2).replace(".",",")+' l von 2–3 l</div></div><div><button class="sec sm" data-w="-1">−</button> <button class="sm" data-w="1">+ 0,25 l</button></div></div><div class="bar"><i style="width:'+Math.min(100,d.water*0.25/3*100)+'%;background:var(--ac2)"></i></div></div>';
+return h}
+function vTraining(){
+var w=S.wk||defWk(),d=D(),h='<div class="seg"><button data-wk="A" class="'+(w==="A"?"":"sec")+'">Training A</button><button data-wk="B" class="'+(w==="B"?"":"sec")+'">Training B</button></div>';
+h+='<div class="tip" style="margin:-4px 0 10px">Plan: Donnerstag A, Sonntag B. Pro Übung 3 Sätze à 8–15 Wdh., Pause 90 s (Beine 2 min). Schaffst du überall die obere Zahl, nimm mehr Gewicht.</div>';
+function block(title,list,pre){return '<div class="card"><h2>'+title+'</h2>'+list.map(function(e,i){var id=pre+i;var s=d.sets[id]||[0,0,0];
+return '<div class="ex"><b>'+esc(e[0])+'</b><div class="tip">'+esc(e[1])+'</div><div class="sets">'+[0,1,2].map(function(j){return '<input type="checkbox" data-set="'+id+'|'+j+'" '+(s[j]?"checked":"")+'>'}).join("")+'<input type="number" inputmode="decimal" data-wt="'+id+'" placeholder="kg / Notiz" value="'+esc(d.wts[id]||"")+'"></div></div>'}).join("")+'</div>'}
+h+=block("Training "+w,EX[w],w);
+h+=block("Zusätzlich: Unterarme und Bauch",EXTRA,"X");
+h+=block("Hals und Nacken (5 Minuten, 3×10–15)",NECK,"N");
+return h}
+function vDaily(){
+var d=D(),h='<div class="card"><h2>Klimmzüge heute</h2><div class="row"><div class="big">'+d.pull+' <span class="mu">/ 20–30</span></div><div><button class="sec sm" data-p="-5">−5</button> <button class="sm" data-p="5">+5</button></div></div><div class="bar"><i style="width:'+Math.min(100,d.pull/25*100)+'%"></i></div><div class="tip">Verteilt auf 2–3 Runden. Immer 2–3 Wiederholungen vor dem Limit aufhören, ein Teil im Untergriff. An Trainingstagen zählt Training B mit. Bei Ellbogenschmerz pausieren.</div></div>';
+h+='<div class="card"><h2>Täglich</h2>'+DAILY.map(function(x,i){if(x[1])return"";return '<label class="chk"><input type="checkbox" data-dl="'+i+'" '+(d.daily[i]?"checked":"")+'><span>'+esc(x[0])+'</span></label>'}).join("")+'</div>';
+var st=0,c=new Date();for(var i=0;i<400;i++){var k=c.getFullYear()+"-"+String(c.getMonth()+1).padStart(2,"0")+"-"+String(c.getDate()).padStart(2,"0");var dd=mem.days[k];if(dd&&dd.pull>=20)st++;else if(i>0)break;c.setDate(c.getDate()-1)}
+h+='<div class="card"><span class="pill">Serie: '+st+' Tage mit mindestens 20 Klimmzügen</span></div>';
+return h}
+function vWeight(){
+var W=mem.weights.slice().sort(function(a,b){return a.d<b.d?-1:1});
+var h='<div class="card"><h2>Gewicht eintragen</h2><div class="grid"><input type="number" id="wv" step="0.1" inputmode="decimal" placeholder="kg (morgens nach dem Klo)"><button id="addw">Speichern für '+S.day.split("-").reverse().join(".")+'</button></div><div class="tip">Ziel: +0,2–0,4 kg pro Woche, nach 12 Wochen ca. 63–64 kg. Wiege am Sonntagmorgen.</div></div>';
+if(W.length>1){var mn=Math.min.apply(null,W.map(function(x){return x.w}).concat([59])),mx=Math.max.apply(null,W.map(function(x){return x.w}).concat([64]));var pad=1;mn-=pad;mx+=pad;var n=W.length,pts=W.map(function(x,i){return [(n===1?0:i/(n-1))*300+10,110-(x.w-mn)/(mx-mn)*100]});
+var ty=110-(63.5-mn)/(mx-mn)*100;
+h+='<div class="card"><svg viewBox="0 0 320 120" width="100%" role="img" aria-label="Gewichtsverlauf"><line x1="10" x2="310" y1="'+ty+'" y2="'+ty+'" stroke="var(--wa)" stroke-dasharray="4 4"/><text x="12" y="'+(ty-3)+'" font-size="9" fill="var(--wa)">Ziel 63–64 kg</text><polyline fill="none" stroke="var(--ac)" stroke-width="2" points="'+pts.map(function(p){return p.join(",")}).join(" ")+'"/>'+pts.map(function(p){return '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="3" fill="var(--ac)"/>'}).join("")+'</svg>';
+var first=W[0],last=W[n-1],days=(new Date(last.d)-new Date(first.d))/864e5;
+if(days>=7){var pw=(last.w-first.w)/days*7;h+='<div class="tip">Schnitt: '+(pw>=0?"+":"")+pw.toFixed(2).replace(".",",")+' kg pro Woche. '+(pw<0.2?'<span class="warn">Unter 0,2: nach 2 Wochen ca. 300 kcal mehr (großer Shake oder Extra-Portion Reis).</span>':pw>0.5?'<span class="warn">Über 0,5: ca. 150–200 kcal weniger.</span>':'Passt, so weitermachen.')+'</div>'}
+h+='</div>'}
+h+='<div class="card"><h2>Verlauf</h2>'+(W.length?W.slice().reverse().map(function(x){return '<div class="ent"><span>'+x.d.split("-").reverse().join(".")+'</span><span>'+x.w.toFixed(1).replace(".",",")+' kg <button class="sec sm" data-delw="'+x.d+'">x</button></span></div>'}).join(""):'<div class="mu">Noch kein Eintrag.</div>')+'</div>';
+return h}
+
+document.addEventListener("click",function(e){
+var t=e.target.closest("button");if(!t)return;var d=D();
+if(t.dataset.t){S.tab=t.dataset.t;render();window.scrollTo(0,0);return}
+if(t.dataset.wk){S.wk=t.dataset.wk;render();return}
+if(t.dataset.w){d.water=Math.max(0,d.water+ +t.dataset.w);save();render();return}
+if(t.dataset.p){d.pull=Math.max(0,d.pull+ +t.dataset.p);save();render();return}
+if(t.dataset.quick){var q=recent()[+t.dataset.quick];if(q){d.extras.push({t:nowT(),n:q.n,k:q.k,p:q.p||0});save();render()}return}
+if(t.dataset.delx){d.extras.splice(+t.dataset.delx,1);save();render();return}
+if(t.dataset.delw){mem.weights=mem.weights.filter(function(x){return x.d!==t.dataset.delw});save();render();return}
+if(t.id==="addx"){var k=parseInt(document.getElementById("xk").value,10);if(!(k>=0))return;d.extras.push({t:document.getElementById("xt").value||nowT(),n:document.getElementById("xn").value.trim(),k:k,p:parseInt(document.getElementById("xp").value,10)||0});save();render();return}
+if(t.id==="exp"){var ta=document.getElementById("bk"),m=document.getElementById("bkmsg");ta.value=JSON.stringify(mem);ta.focus();ta.select();var ok=false;try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(ta.value).then(function(){m.textContent="Kopiert. In eine Notiz einfügen und aufbewahren."},function(){m.textContent="Text markiert. Jetzt kopieren (lange drücken, Kopieren)."});ok=true}}catch(x){}if(!ok)m.textContent="Text markiert. Jetzt kopieren (lange drücken, Kopieren).";return}
+if(t.id==="imp"){var m2=document.getElementById("bkmsg");try{var o=JSON.parse(document.getElementById("bk").value.trim());if(!o||typeof o!=="object"||!o.days||!Array.isArray(o.weights))throw 1;mem=o;save();S.tab="heute";render();document.getElementById("bkmsg").textContent="Importiert.";}catch(x){m2.textContent="Das ist kein gültiger Export-Text."}return}
+if(t.id==="addw"){var w=parseFloat(String(document.getElementById("wv").value).replace(",","."));if(!(w>30&&w<200))return;mem.weights=mem.weights.filter(function(x){return x.d!==S.day});mem.weights.push({d:S.day,w:w});save();render();return}
+});
+document.addEventListener("change",function(e){var t=e.target,d=D();
+if(t.id==="dp"){if(t.value){S.day=t.value;render()}return}
+if(t.dataset.dl!==undefined){d.daily[t.dataset.dl]=t.checked;save();return}
+if(t.dataset.set){var p=t.dataset.set.split("|");var s=d.sets[p[0]]||[0,0,0];s[+p[1]]=t.checked?1:0;d.sets[p[0]]=s;save();return}
+if(t.dataset.wt){d.wts[t.dataset.wt]=t.value;save();return}
+});
+load();render();
+</script>
 </body>
 </html>
